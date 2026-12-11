@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Removed: the `CapTable` package moved to `opraying/caps` (now
+  `opraying/caps/CapTable`), which is its only consumer family. Code importing
+  `opraying/host-value/CapTable` must switch to `opraying/caps/CapTable`.
+- `HostValue` is unchanged.
+
 ## 0.2.0
 
 - New package `CapTable`: declarative capability tables. `TypeDesc` type
