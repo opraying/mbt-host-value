@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.0] - 2026-12-12
+
+_Milestone m0: unpublished._
+
 ## 0.3.0
 
 - Removed: the `CapTable` package moved to `opraying/caps` (now
@@ -22,3 +26,4 @@
 ## 0.1.0
 
 - First release: `HostArg`, `HostRet`, `HostError` / `HostErrorCode`.
+
