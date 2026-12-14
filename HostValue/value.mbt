@@ -4,6 +4,8 @@
 /// Values are owned (strings and bytes are copied in), so a handler may keep
 /// them past the call. Engines must not coerce guest values (`toString` /
 /// `valueOf`) when producing a `HostArg`.
+/// Acyclic: variants hold only immutable `String`/`Bytes` or scalars.
+#unsafe_cycle_free
 #derive(Debug, Eq)
 pub(all) enum HostArg {
   Undef
@@ -25,10 +27,26 @@ pub impl Show for HostArg with fn output(self, logger) {
   match self {
     Undef => logger.write_string("Undef")
     Null => logger.write_string("Null")
-    Bool(b) => logger.write_string("Bool(\{b})")
-    Number(n) => logger.write_string("Number(\{n})")
-    Str(s) => logger.write_string("Str(\{s})")
-    Bytes(b) => logger.write_string("Bytes(len=\{b.length()})")
+    Bool(b) => {
+      logger.write_string("Bool(")
+      Show::output(b, logger)
+      logger.write_char(')')
+    }
+    Number(n) => {
+      logger.write_string("Number(")
+      Show::output(n, logger)
+      logger.write_char(')')
+    }
+    Str(s) => {
+      logger.write_string("Str(")
+      logger.write_string(s)
+      logger.write_char(')')
+    }
+    Bytes(b) => {
+      logger.write_string("Bytes(len=")
+      Show::output(b.length(), logger)
+      logger.write_char(')')
+    }
   }
 }
 
@@ -40,6 +58,8 @@ pub impl Show for HostArg with fn output(self, logger) {
 /// - `Numbers` surfaces as a `Float64Array` (or plain array) of doubles.
 /// - `Bytes` surfaces as a fresh `Uint8Array`; `ExternalBytes` lets the engine
 ///   wrap the buffer without copying when it can.
+/// Acyclic: variants hold only immutable `String`/`Bytes` or scalar `Array[Double]`.
+#unsafe_cycle_free
 #derive(Debug, Eq)
 pub(all) enum HostRet {
   Void
@@ -66,23 +86,53 @@ pub impl Show for HostRet with fn output(self, logger) {
     Void => logger.write_string("Void")
     Undef => logger.write_string("Undef")
     Null => logger.write_string("Null")
-    Bool(b) => logger.write_string("Bool(\{b})")
-    Number(n) => logger.write_string("Number(\{n})")
-    Int(n) => logger.write_string("Int(\{n})")
-    Str(s) => logger.write_string("Str(\{s})")
-    Numbers(xs) => logger.write_string("Numbers(len=\{xs.length()})")
-    Bytes(b) => logger.write_string("Bytes(len=\{b.length()})")
-    ExternalBytes(b) => logger.write_string("ExternalBytes(len=\{b.length()})")
+    Bool(b) => {
+      logger.write_string("Bool(")
+      Show::output(b, logger)
+      logger.write_char(')')
+    }
+    Number(n) => {
+      logger.write_string("Number(")
+      Show::output(n, logger)
+      logger.write_char(')')
+    }
+    Int(n) => {
+      logger.write_string("Int(")
+      Show::output(n, logger)
+      logger.write_char(')')
+    }
+    Str(s) => {
+      logger.write_string("Str(")
+      logger.write_string(s)
+      logger.write_char(')')
+    }
+    Numbers(xs) => {
+      logger.write_string("Numbers(len=")
+      Show::output(xs.length(), logger)
+      logger.write_char(')')
+    }
+    Bytes(b) => {
+      logger.write_string("Bytes(len=")
+      Show::output(b.length(), logger)
+      logger.write_char(')')
+    }
+    ExternalBytes(b) => {
+      logger.write_string("ExternalBytes(len=")
+      Show::output(b.length(), logger)
+      logger.write_char(')')
+    }
   }
 }
 
 ///|
 /// The argument at `index` as a string, or `""` when absent or not a string.
+#inline
 pub fn arg_str(args : ArrayView[HostArg], index : Int32) -> String {
   if index < 0 || index >= args.length() {
     return ""
   }
-  match args[index] {
+  // SAFETY: guarded by `0 <= index < args.length()` above
+  match args.unsafe_get(index) {
     Str(s) => s
     _ => ""
   }
@@ -90,11 +140,13 @@ pub fn arg_str(args : ArrayView[HostArg], index : Int32) -> String {
 
 ///|
 /// The argument at `index` as a number, or `None` when absent or not a number.
+#inline
 pub fn arg_number(args : ArrayView[HostArg], index : Int32) -> Double? {
   if index < 0 || index >= args.length() {
     return None
   }
-  match args[index] {
+  // SAFETY: guarded by `0 <= index < args.length()` above
+  match args.unsafe_get(index) {
     Number(n) => Some(n)
     _ => None
   }
@@ -102,11 +154,13 @@ pub fn arg_number(args : ArrayView[HostArg], index : Int32) -> Double? {
 
 ///|
 /// The argument at `index` as a bool, or `None` when absent or not a bool.
+#inline
 pub fn arg_bool(args : ArrayView[HostArg], index : Int32) -> Bool? {
   if index < 0 || index >= args.length() {
     return None
   }
-  match args[index] {
+  // SAFETY: guarded by `0 <= index < args.length()` above
+  match args.unsafe_get(index) {
     Bool(b) => Some(b)
     _ => None
   }
@@ -114,11 +168,13 @@ pub fn arg_bool(args : ArrayView[HostArg], index : Int32) -> Bool? {
 
 ///|
 /// The argument at `index` as bytes, or `None` when absent or not bytes.
+#inline
 pub fn arg_bytes(args : ArrayView[HostArg], index : Int32) -> Bytes? {
   if index < 0 || index >= args.length() {
     return None
   }
-  match args[index] {
+  // SAFETY: guarded by `0 <= index < args.length()` above
+  match args.unsafe_get(index) {
     Bytes(b) => Some(b)
     _ => None
   }

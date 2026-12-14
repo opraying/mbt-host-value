@@ -28,6 +28,7 @@ pub extend HostErrorCode with Eq::{equal, not_equal}
 
 ///|
 /// Stable wire name of the code (snake_case).
+#inline
 pub fn HostErrorCode::name(self : HostErrorCode) -> String {
   match self {
     UnsupportedOp => "unsupported_op"
@@ -75,41 +76,55 @@ pub extend HostError with @debug.Debug::{to_repr}
 pub extend HostError with Eq::{equal, not_equal}
 
 ///|
+#owned(message)
 pub fn HostError::new(code : HostErrorCode, message : String) -> HostError {
   { code, message, }
 }
 
 ///|
+#inline(never)
 pub fn HostError::unsupported_op(op : String) -> HostError {
   { code: UnsupportedOp, message: "unsupported op: \{op}", }
 }
 
 ///|
+#inline(never)
+#owned(message)
 pub fn HostError::bad_args(message : String) -> HostError {
   { code: BadArgs, message, }
 }
 
 ///|
+#inline(never)
+#owned(message)
 pub fn HostError::denied(message : String) -> HostError {
   { code: Denied, message, }
 }
 
 ///|
+#inline(never)
+#owned(message)
 pub fn HostError::not_found(message : String) -> HostError {
   { code: NotFound, message, }
 }
 
 ///|
+#inline(never)
+#owned(message)
 pub fn HostError::io(message : String) -> HostError {
   { code: Io, message, }
 }
 
 ///|
+#inline(never)
+#owned(message)
 pub fn HostError::closed(message : String) -> HostError {
   { code: Closed, message, }
 }
 
 ///|
+#inline(never)
+#owned(message)
 pub fn HostError::internal(message : String) -> HostError {
   { code: Internal, message, }
 }
